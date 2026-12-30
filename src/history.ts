@@ -12,7 +12,7 @@ export class History {
 
   add(text: string): void {
     if (text.trim() === '') return;
-    if (this.pinned.includes(text)) return;
+    if (this.isPinned(text)) return;
 
     this.recent = [text, ...without(text, this.recent)].slice(0, this.maxItems);
   }
@@ -25,10 +25,14 @@ export class History {
   }
 
   unpin(text: string): void {
-    if (!this.pinned.includes(text)) return;
+    if (!this.isPinned(text)) return;
 
     this.pinned = without(text, this.pinned);
     this.add(text);
+  }
+
+  isPinned(text: string): boolean {
+    return this.pinned.includes(text);
   }
 
   items(): string[] {

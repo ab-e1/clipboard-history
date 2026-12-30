@@ -111,3 +111,13 @@ test('ignores unpinning something that is not pinned', () => {
 
   expect(history.items()).toEqual(['second', 'first']);
 });
+
+test('says whether an item is pinned', () => {
+  const history = new History();
+  history.add('pinned');
+  history.add('recent');
+  history.pin('pinned');
+
+  expect(history.isPinned('pinned')).toBe(true);
+  expect(history.isPinned('recent')).toBe(false);
+});
