@@ -1,7 +1,11 @@
 import { expect, test } from 'bun:test';
 
 import { History } from '../src/history.ts';
-import { textItem as text } from '../src/item.ts';
+import { imageItem, textItem as text } from '../src/item.ts';
+
+function image(checksum: string, size = 1) {
+  return imageItem({ checksum, mimeType: 'image/png', bytes: new Uint8Array(size) });
+}
 
 test('starts empty', () => {
   const history = new History();
@@ -194,4 +198,15 @@ test('shows everything when the search is empty', () => {
   history.add(text('second'));
 
   expect(history.search('')).toEqual([text('second'), text('first')]);
+});
+
+test('keeps text and images in the order they were copied', () => {
+  const history = new History();
+  const screenshot = image('screenshot');
+
+  history.add(text('before'));
+  history.add(screenshot);
+  history.add(text('after'));
+
+  expect(history.items()).toEqual([text('after'), screenshot, text('before')]);
 });

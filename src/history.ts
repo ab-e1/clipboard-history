@@ -13,7 +13,7 @@ export class History {
   }
 
   add(item: Item): void {
-    if (item.text.trim() === '') return;
+    if (isBlank(item)) return;
     if (this.isPinned(item)) return;
 
     this.recent = [item, ...without(item, this.recent)].slice(0, this.maxItems);
@@ -52,8 +52,16 @@ export class History {
 
   search(query: string): Item[] {
     const wanted = query.trim().toLowerCase();
-    return this.items().filter((item) => item.text.toLowerCase().includes(wanted));
+    return this.items().filter((item) => matches(item, wanted));
   }
+}
+
+function isBlank(item: Item): boolean {
+  return item.kind === 'text' && item.text.trim() === '';
+}
+
+function matches(item: Item, wanted: string): boolean {
+  return item.kind === 'text' && item.text.toLowerCase().includes(wanted);
 }
 
 function includes(wanted: Item, list: Item[]): boolean {
