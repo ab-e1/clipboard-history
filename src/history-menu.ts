@@ -1,14 +1,12 @@
-import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 import { ensureActorVisibleInScrollView } from 'resource:///org/gnome/shell/misc/animationUtils.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
+import { createRow } from './history-row.ts';
 import type { History } from './history.ts';
 import type { Item } from './item.ts';
-import { itemLabel } from './item-label.ts';
-import { createThumbnail } from './thumbnail.ts';
 
 /** The icon in the top bar and the list that opens below it. */
 export class HistoryMenu {
@@ -17,6 +15,7 @@ export class HistoryMenu {
   private readonly button = new PanelMenu.Button(0.5, 'Clipboard History');
   private readonly menu = this.button.menu as PopupMenu.PopupMenu;
   private readonly list = new PopupMenu.PopupMenuSection();
+  private rows: PopupMenu.PopupMenuItem[] = [];
   private readonly scrollView = new St.ScrollView({ style_class: 'clipboard-history-list' });
 
   /** Calls onChoose once the popup has closed. */
@@ -51,17 +50,34 @@ export class HistoryMenu {
     if (items.length === 0) {
       this.list.addMenuItem(new PopupMenu.PopupMenuItem('Nothing copied yet', { reactive: false }));
     }
-    for (const item of items) {
-      const row = new PopupMenu.PopupMenuItem(itemLabel(item));
-      if (item.kind === 'image') row.insert_child_below(createThumbnail(item), row.label);
-      row.connect('activate', () => {
+    this.rows = items.map((item, index) => this.addRow(item, index));
+  }
+
+  private addRow(item: Item, index: number): PopupMenu.PopupMenuItem {
+    const row = createRow(item, this.history.isPinned(item), {
+      choose: () => {
         this.menu.close(); // First, so that the app is in front again.
         this.onChoose(item);
-      });
-      row.connect('key-focus-in', () => ensureActorVisibleInScrollView(this.scrollView, row));
-      ignorePointerUntilItMoves(row);
-      this.list.addMenuItem(row);
-    }
+      },
+      togglePin: () => {
+        if (this.history.isPinned(item)) this.history.unpin(item);
+        else this.history.pin(item);
+        this.refresh(index);
+      },
+      remove: () => {
+        this.history.remove(item);
+        this.refresh(index);
+      },
+    });
+    row.connect('key-focus-in', () => ensureActorVisibleInScrollView(this.scrollView, row));
+    this.list.addMenuItem(row);
+    return row;
+  }
+
+  /** Shows the changed list, with the selection still in the same place. */
+  private refresh(selected: number): void {
+    this.showItems();
+    this.rows[Math.min(selected, this.rows.length - 1)]?.grab_key_focus();
   }
 
   private addScrollableList(): void {
@@ -72,14 +88,4 @@ export class HistoryMenu {
     section.actor.add_child(this.scrollView);
     this.menu.addMenuItem(section);
   }
-}
-
-/** Without this, a pointer resting where the list opens would select the row below it. */
-function ignorePointerUntilItMoves(row: PopupMenu.PopupMenuItem): void {
-  row.track_hover = false;
-  row.connect('motion-event', () => {
-    row.track_hover = true;
-    row.sync_hover();
-    return Clutter.EVENT_PROPAGATE;
-  });
 }

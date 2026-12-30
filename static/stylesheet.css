@@ -1,3 +1,18 @@
 .clipboard-history-list {
   max-height: 32em;
 }
+
+.clipboard-history-button {
+  padding: 6px;
+  border-radius: 99px;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.clipboard-history-button:hover {
+  background-color: rgba(255, 255, 255, 0.15);
+  color: white;
+}
+
+.clipboard-history-button.pinned {
+  color: white;
+}
