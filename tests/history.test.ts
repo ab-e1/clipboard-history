@@ -177,3 +177,20 @@ test('ignores spaces around the search text', () => {
 
   expect(history.search(' git ')).toEqual(['git']);
 });
+
+test('lists pinned matches first', () => {
+  const history = new History();
+  history.add('git pull');
+  history.pin('git pull');
+  history.add('git push');
+
+  expect(history.search('git')).toEqual(['git pull', 'git push']);
+});
+
+test('shows everything when the search is empty', () => {
+  const history = new History();
+  history.add('first');
+  history.add('second');
+
+  expect(history.search('')).toEqual(['second', 'first']);
+});
