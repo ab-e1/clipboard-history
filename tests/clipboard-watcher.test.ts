@@ -8,6 +8,7 @@ import { textItem } from '../src/item.ts';
 class FakeClipboard implements Clipboard {
   private text: string | null = null;
   private onCopy = () => {};
+  private nextAnswer = Promise.resolve();
 
   watch(onCopy: () => void) {
     this.onCopy = onCopy;
@@ -17,7 +18,23 @@ class FakeClipboard implements Clipboard {
   }
 
   async readText() {
-    return this.text;
+    const text = this.text;
+    const answer = this.nextAnswer;
+    this.nextAnswer = Promise.resolve();
+
+    await answer;
+    return text;
+  }
+
+  /** Makes the next readText wait. Returns a function that lets it answer. */
+  holdNextAnswer() {
+    const { promise, resolve } = Promise.withResolvers<void>();
+    this.nextAnswer = promise;
+
+    return async () => {
+      resolve();
+      await Bun.sleep(0);
+    };
   }
 
   async copy(text: string | null) {
@@ -59,4 +76,17 @@ test('stops adding copies once it is stopped', async () => {
   await clipboard.copy('after');
 
   expect(history.items()).toEqual([textItem('before')]);
+});
+
+test('ignores a late answer about an older copy', async () => {
+  const clipboard = new FakeClipboard();
+  const history = new History();
+  new ClipboardWatcher(clipboard, history).start();
+  const answerNow = clipboard.holdNextAnswer();
+
+  await clipboard.copy('older');
+  await clipboard.copy('newer');
+  await answerNow();
+
+  expect(history.items()).toEqual([textItem('newer')]);
 });

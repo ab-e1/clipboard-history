@@ -13,6 +13,7 @@ export class ClipboardWatcher {
   private readonly clipboard: Clipboard;
   private readonly history: History;
   private stopWatching = () => {};
+  private copyCount = 0;
 
   constructor(clipboard: Clipboard, history: History) {
     this.clipboard = clipboard;
@@ -28,7 +29,12 @@ export class ClipboardWatcher {
   }
 
   private async record(): Promise<void> {
+    this.copyCount += 1;
+    const thisCopy = this.copyCount;
+
     const text = await this.clipboard.readText();
+    // GNOME can answer out of order, so skip this one if something newer was copied.
+    if (thisCopy !== this.copyCount) return;
     if (text === null) return;
 
     this.history.add(textItem(text));
