@@ -27,3 +27,12 @@ test('moves a repeated copy to the top instead of listing it twice', () => {
 
   assert.deepEqual(history.items(), ['repeated', 'other']);
 });
+
+test('ignores blank text', () => {
+  const history = new History();
+
+  history.add('');
+  history.add('  \n\t');
+
+  assert.deepEqual(history.items(), []);
+});
