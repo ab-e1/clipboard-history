@@ -1,9 +1,10 @@
-import type GLib from 'gi://GLib';
+import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 
 import type { Clipboard, Image } from './clipboard-watcher.ts';
+import type { Item } from './item.ts';
 import { isPasswordExtension } from './password-extensions.ts';
 
 // GNOME has a second clipboard for text you only select. We want the Ctrl+C one.
@@ -49,6 +50,15 @@ export class GnomeClipboard implements Clipboard {
     // Apps often offer the same picture in several formats. PNG loses no quality.
     const mimeType = images.includes('image/png') ? 'image/png' : images[0]!;
     return { mimeType, bytes: await this.readBytes(mimeType) };
+  }
+
+  write(item: Item): void {
+    const clipboard = St.Clipboard.get_default();
+    if (item.kind === 'text') {
+      clipboard.set_text(COPY_CLIPBOARD, item.text);
+    } else {
+      clipboard.set_content(COPY_CLIPBOARD, item.mimeType, new GLib.Bytes(item.bytes));
+    }
   }
 
   private async readSourcePage(): Promise<string> {

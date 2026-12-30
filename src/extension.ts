@@ -8,20 +8,28 @@ import { fingerprint } from './fingerprint.ts';
 import { GnomeClipboard } from './gnome-clipboard.ts';
 import { HistoryMenu } from './history-menu.ts';
 import { History } from './history.ts';
+import { Paster } from './paster.ts';
 
 const SHORTCUT = 'open-history'; // Its keys are set in static/schemas.
 
 // GNOME disables extensions while the screen is locked. The history lives
 // outside the class so that it is still here after unlocking.
 const history = new History();
-const watcher = new ClipboardWatcher(new GnomeClipboard(), history, fingerprint);
+const clipboard = new GnomeClipboard();
+const watcher = new ClipboardWatcher(clipboard, history, fingerprint);
 
 export default class ClipboardHistoryExtension extends Extension {
   private menu: HistoryMenu | null = null;
 
   enable(): void {
     watcher.start();
-    this.menu = new HistoryMenu(history);
+
+    const paster = new Paster();
+    this.menu = new HistoryMenu(history, (item) => {
+      clipboard.write(item);
+      paster.paste(item);
+    });
+
     Main.wm.addKeybinding(
       SHORTCUT,
       this.getSettings(),
