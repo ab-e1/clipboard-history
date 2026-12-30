@@ -16,6 +16,7 @@ export class ClipboardWatcher {
   private readonly history: History;
   private stopWatching = () => {};
   private copyCount = 0;
+  private lastSecret: string | null = null;
 
   constructor(clipboard: Clipboard, history: History) {
     this.clipboard = clipboard;
@@ -33,12 +34,19 @@ export class ClipboardWatcher {
   private async record(): Promise<void> {
     this.copyCount += 1;
     const thisCopy = this.copyCount;
-    if (this.clipboard.isSecret()) return;
+    const isSecret = this.clipboard.isSecret();
 
     const text = await this.clipboard.readText();
+    if (isSecret) {
+      this.lastSecret = text;
+      return;
+    }
+
     // GNOME can answer out of order, so skip this one if something newer was copied.
     if (thisCopy !== this.copyCount) return;
     if (text === null) return;
+    // When a password manager closes, GNOME offers its last copy again, unmarked.
+    if (text === this.lastSecret) return;
 
     this.history.add(textItem(text));
   }

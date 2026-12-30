@@ -123,3 +123,15 @@ test('ignores a late answer when a secret was copied in the meantime', async () 
 
   expect(history.items()).toEqual([]);
 });
+
+test('ignores a secret that comes back without its mark', async () => {
+  const clipboard = new FakeClipboard();
+  const history = new History();
+  new ClipboardWatcher(clipboard, history).start();
+
+  await clipboard.copySecret('password');
+  await clipboard.copy('password');
+  await clipboard.copy('something else');
+
+  expect(history.items()).toEqual([textItem('something else')]);
+});
