@@ -24,6 +24,13 @@ export class History {
     this.pinned = [text, ...this.pinned];
   }
 
+  unpin(text: string): void {
+    if (!this.pinned.includes(text)) return;
+
+    this.pinned = without(text, this.pinned);
+    this.add(text);
+  }
+
   items(): string[] {
     return [...this.pinned, ...this.recent];
   }

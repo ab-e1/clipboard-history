@@ -88,3 +88,26 @@ test('ignores pinning something that is not a recent copy', () => {
 
   expect(history.items()).toEqual(['copied']);
 });
+
+test('moves an unpinned item to the top of the recent copies', () => {
+  const history = new History();
+  history.add('first');
+  history.add('second');
+  history.pin('first');
+
+  history.unpin('first');
+  expect(history.items()).toEqual(['first', 'second']);
+
+  history.add('third');
+  expect(history.items()).toEqual(['third', 'first', 'second']);
+});
+
+test('ignores unpinning something that is not pinned', () => {
+  const history = new History();
+  history.add('first');
+  history.add('second');
+
+  history.unpin('first');
+
+  expect(history.items()).toEqual(['second', 'first']);
+});
