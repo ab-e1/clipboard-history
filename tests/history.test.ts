@@ -240,3 +240,12 @@ test('drops the oldest images when they use too much memory', () => {
 
   expect(history.items()).toEqual([image('newest', 4), image('middle', 4), text('text stays')]);
 });
+
+test('ignores an image that is too large on its own', () => {
+  const history = new History({ maxImageSize: 5, maxImageMemory: 10 });
+  history.add(image('fits', 5));
+
+  history.add(image('too large', 6));
+
+  expect(history.items()).toEqual([image('fits', 5)]);
+});

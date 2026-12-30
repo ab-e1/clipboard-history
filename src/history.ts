@@ -3,25 +3,30 @@ import type { Item } from './item.ts';
 const MEGABYTE = 1024 * 1024;
 
 const DEFAULT_MAX_ITEMS = 100;
+const DEFAULT_MAX_IMAGE_SIZE = 20 * MEGABYTE;
 const DEFAULT_MAX_IMAGE_MEMORY = 100 * MEGABYTE;
 
 /** Both lists keep the newest first, and an item is never in both. */
 export class History {
   private readonly maxItems: number;
+  private readonly maxImageSize: number;
   private readonly maxImageMemory: number;
   private pinned: Item[] = [];
   private recent: Item[] = [];
 
   constructor({
     maxItems = DEFAULT_MAX_ITEMS,
+    maxImageSize = DEFAULT_MAX_IMAGE_SIZE,
     maxImageMemory = DEFAULT_MAX_IMAGE_MEMORY,
   } = {}) {
     this.maxItems = maxItems;
+    this.maxImageSize = maxImageSize;
     this.maxImageMemory = maxImageMemory;
   }
 
   add(item: Item): void {
     if (isBlank(item)) return;
+    if (item.kind === 'image' && item.bytes.length > this.maxImageSize) return;
     if (this.isPinned(item)) return;
 
     const newestFirst = [item, ...without(item, this.recent)];
