@@ -77,3 +77,14 @@ test('leaves a pinned item in place when it is copied again', () => {
 
   expect(history.items()).toEqual(['pinned']);
 });
+
+test('ignores pinning something that is not a recent copy', () => {
+  const history = new History();
+  history.add('copied');
+
+  history.pin('never copied');
+  history.pin('copied');
+  history.pin('copied');
+
+  expect(history.items()).toEqual(['copied']);
+});

@@ -18,6 +18,8 @@ export class History {
   }
 
   pin(text: string): void {
+    if (!this.recent.includes(text)) return;
+
     this.recent = without(text, this.recent);
     this.pinned = [text, ...this.pinned];
   }
