@@ -220,3 +220,12 @@ test('lists the same image once, even when it is copied again', () => {
 
   expect(history.items()).toEqual([image('same'), text('other')]);
 });
+
+test('shows images only when the search is empty', () => {
+  const history = new History();
+  history.add(text('image notes'));
+  history.add(image('screenshot'));
+
+  expect(history.search('')).toEqual([image('screenshot'), text('image notes')]);
+  expect(history.search('image')).toEqual([text('image notes')]);
+});

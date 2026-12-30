@@ -52,6 +52,8 @@ export class History {
 
   search(query: string): Item[] {
     const wanted = query.trim().toLowerCase();
+    if (wanted === '') return this.items();
+
     return this.items().filter((item) => matches(item, wanted));
   }
 }
