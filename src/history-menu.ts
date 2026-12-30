@@ -1,3 +1,4 @@
+import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 import { ensureActorVisibleInScrollView } from 'resource:///org/gnome/shell/misc/animationUtils.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -56,6 +57,7 @@ export class HistoryMenu {
         this.onChoose(item);
       });
       row.connect('key-focus-in', () => ensureActorVisibleInScrollView(this.scrollView, row));
+      ignorePointerUntilItMoves(row);
       this.list.addMenuItem(row);
     }
   }
@@ -68,4 +70,14 @@ export class HistoryMenu {
     section.actor.add_child(this.scrollView);
     this.menu.addMenuItem(section);
   }
+}
+
+/** Without this, a pointer resting where the list opens would select the row below it. */
+function ignorePointerUntilItMoves(row: PopupMenu.PopupMenuItem): void {
+  row.track_hover = false;
+  row.connect('motion-event', () => {
+    row.track_hover = true;
+    row.sync_hover();
+    return Clutter.EVENT_PROPAGATE;
+  });
 }
