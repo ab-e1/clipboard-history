@@ -162,3 +162,11 @@ test('finds items that contain the search text', () => {
 
   expect(history.search('pull')).toEqual(['pull request', 'git pull']);
 });
+
+test('ignores capitals when searching', () => {
+  const history = new History();
+  history.add('Hello World');
+
+  expect(history.search('hello')).toEqual(['Hello World']);
+  expect(history.search('WORLD')).toEqual(['Hello World']);
+});

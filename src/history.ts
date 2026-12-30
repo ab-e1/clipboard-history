@@ -49,7 +49,8 @@ export class History {
   }
 
   search(query: string): string[] {
-    return this.items().filter((item) => item.includes(query));
+    const wanted = query.toLowerCase();
+    return this.items().filter((item) => item.toLowerCase().includes(wanted));
   }
 }
 
