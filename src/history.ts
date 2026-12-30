@@ -1,22 +1,31 @@
 import type { Item } from './item.ts';
 
+const MEGABYTE = 1024 * 1024;
+
 const DEFAULT_MAX_ITEMS = 100;
+const DEFAULT_MAX_IMAGE_MEMORY = 100 * MEGABYTE;
 
 /** Both lists keep the newest first, and an item is never in both. */
 export class History {
   private readonly maxItems: number;
+  private readonly maxImageMemory: number;
   private pinned: Item[] = [];
   private recent: Item[] = [];
 
-  constructor({ maxItems = DEFAULT_MAX_ITEMS } = {}) {
+  constructor({
+    maxItems = DEFAULT_MAX_ITEMS,
+    maxImageMemory = DEFAULT_MAX_IMAGE_MEMORY,
+  } = {}) {
     this.maxItems = maxItems;
+    this.maxImageMemory = maxImageMemory;
   }
 
   add(item: Item): void {
     if (isBlank(item)) return;
     if (this.isPinned(item)) return;
 
-    this.recent = [item, ...without(item, this.recent)].slice(0, this.maxItems);
+    const newestFirst = [item, ...without(item, this.recent)];
+    this.recent = limitImageMemory(newestFirst, this.maxImageMemory).slice(0, this.maxItems);
   }
 
   pin(item: Item): void {
@@ -64,6 +73,18 @@ function isBlank(item: Item): boolean {
 
 function matches(item: Item, wanted: string): boolean {
   return item.kind === 'text' && item.text.toLowerCase().includes(wanted);
+}
+
+/** Expects the newest first, so the oldest images are the ones that no longer fit. */
+function limitImageMemory(newestFirst: Item[], maxBytes: number): Item[] {
+  let usedBytes = 0;
+
+  return newestFirst.filter((item) => {
+    if (item.kind === 'text') return true;
+
+    usedBytes += item.bytes.length;
+    return usedBytes <= maxBytes;
+  });
 }
 
 function includes(wanted: Item, list: Item[]): boolean {

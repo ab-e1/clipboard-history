@@ -229,3 +229,14 @@ test('shows images only when the search is empty', () => {
   expect(history.search('')).toEqual([image('screenshot'), text('image notes')]);
   expect(history.search('image')).toEqual([text('image notes')]);
 });
+
+test('drops the oldest images when they use too much memory', () => {
+  const history = new History({ maxImageMemory: 10 });
+
+  history.add(image('oldest', 4));
+  history.add(text('text stays'));
+  history.add(image('middle', 4));
+  history.add(image('newest', 4));
+
+  expect(history.items()).toEqual([image('newest', 4), image('middle', 4), text('text stays')]);
+});
