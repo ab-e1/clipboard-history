@@ -1,7 +1,9 @@
 const DEFAULT_MAX_ITEMS = 100;
 
+/** Both lists keep the newest first, and a text is never in both. */
 export class History {
   private readonly maxItems: number;
+  private pinned: string[] = [];
   private recent: string[] = [];
 
   constructor({ maxItems = DEFAULT_MAX_ITEMS } = {}) {
@@ -14,8 +16,13 @@ export class History {
     this.recent = [text, ...without(text, this.recent)].slice(0, this.maxItems);
   }
 
+  pin(text: string): void {
+    this.recent = without(text, this.recent);
+    this.pinned = [text, ...this.pinned];
+  }
+
   items(): string[] {
-    return [...this.recent];
+    return [...this.pinned, ...this.recent];
   }
 }
 

@@ -45,3 +45,13 @@ test('drops the oldest copy when full', () => {
 
   expect(history.items()).toEqual(['newest', 'middle']);
 });
+
+test('keeps a pinned item above newer copies', () => {
+  const history = new History();
+  history.add('pinned');
+
+  history.pin('pinned');
+  history.add('newer');
+
+  expect(history.items()).toEqual(['pinned', 'newer']);
+});
