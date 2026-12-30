@@ -249,3 +249,13 @@ test('ignores an image that is too large on its own', () => {
 
   expect(history.items()).toEqual([image('fits', 5)]);
 });
+
+test('keeps a pinned image when other images use up the memory', () => {
+  const history = new History({ maxImageMemory: 5 });
+  history.add(image('pinned', 5));
+  history.pin(image('pinned', 5));
+
+  history.add(image('newest', 5));
+
+  expect(history.items()).toEqual([image('pinned', 5), image('newest', 5)]);
+});
