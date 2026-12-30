@@ -49,7 +49,7 @@ export class History {
   }
 
   search(query: string): string[] {
-    const wanted = query.toLowerCase();
+    const wanted = query.trim().toLowerCase();
     return this.items().filter((item) => item.toLowerCase().includes(wanted));
   }
 }

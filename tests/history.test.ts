@@ -170,3 +170,10 @@ test('ignores capitals when searching', () => {
   expect(history.search('hello')).toEqual(['Hello World']);
   expect(history.search('WORLD')).toEqual(['Hello World']);
 });
+
+test('ignores spaces around the search text', () => {
+  const history = new History();
+  history.add('git');
+
+  expect(history.search(' git ')).toEqual(['git']);
+});
