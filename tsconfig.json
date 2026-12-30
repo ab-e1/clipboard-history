@@ -4,6 +4,7 @@
     "module": "Preserve",
     "strict": true,
     "noEmit": true,
+    "skipLibCheck": true,
     "erasableSyntaxOnly": true,
     "allowImportingTsExtensions": true,
     "types": ["bun"]

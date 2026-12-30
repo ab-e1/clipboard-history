@@ -3,10 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "bun build src/extension.ts --outdir dist --external 'gi://*' --external 'resource://*' && cp static/* dist/",
     "check": "bun check",
     "test": "bun test"
   },
   "devDependencies": {
+    "@girs/gjs": "^5.6.0",
+    "@girs/gnome-shell": "^51.0.1",
     "@types/bun": "^1.5.0",
     "typescript": "5"
   }

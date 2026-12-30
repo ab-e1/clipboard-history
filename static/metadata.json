@@ -1,0 +1,6 @@
+{
+  "uuid": "clipboard-history@ab-e1",
+  "name": "Clipboard History",
+  "description": "Remembers the text and images you copy.",
+  "shell-version": ["51"]
+}
