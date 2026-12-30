@@ -84,6 +84,7 @@ function matches(item: Item, wanted: string): boolean {
 function limitImageMemory(newestFirst: Item[], maxBytes: number): Item[] {
   let usedBytes = 0;
 
+  // filter builds a new list: true keeps the item, false leaves it out.
   return newestFirst.filter((item) => {
     if (item.kind === 'text') return true;
 
