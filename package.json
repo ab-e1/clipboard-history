@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "bun build src/extension.ts --outdir dist --external 'gi://*' --external 'resource://*' && cp static/* dist/",
+    "build": "bun build src/extension.ts --outdir dist --external 'gi://*' --external 'resource://*' && cp -r static/. dist/",
     "check": "bun check",
     "test": "bun test"
   },

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.clipboard-history-ab-e1" path="/org/gnome/shell/extensions/clipboard-history-ab-e1/">
+    <key name="open-history" type="as">
+      <default><![CDATA[['<Super>v']]]></default>
+      <summary>Shortcut that opens the clipboard history</summary>
+    </key>
+  </schema>
+</schemalist>
