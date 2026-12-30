@@ -32,6 +32,7 @@ export class History {
   }
 
   remove(text: string): void {
+    this.pinned = without(text, this.pinned);
     this.recent = without(text, this.recent);
   }
 

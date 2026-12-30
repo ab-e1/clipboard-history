@@ -131,3 +131,13 @@ test('removes a recent copy', () => {
 
   expect(history.items()).toEqual(['keep']);
 });
+
+test('removes a pinned item', () => {
+  const history = new History();
+  history.add('pinned');
+  history.pin('pinned');
+
+  history.remove('pinned');
+
+  expect(history.items()).toEqual([]);
+});
