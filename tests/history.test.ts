@@ -210,3 +210,13 @@ test('keeps text and images in the order they were copied', () => {
 
   expect(history.items()).toEqual([text('after'), screenshot, text('before')]);
 });
+
+test('lists the same image once, even when it is copied again', () => {
+  const history = new History();
+
+  history.add(image('same'));
+  history.add(text('other'));
+  history.add(image('same'));
+
+  expect(history.items()).toEqual([image('same'), text('other')]);
+});
