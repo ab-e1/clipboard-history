@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import { History } from '../src/history.ts';
+import { textItem as text } from '../src/item.ts';
 
 test('starts empty', () => {
   const history = new History();
@@ -11,27 +12,27 @@ test('starts empty', () => {
 test('puts the newest copy first', () => {
   const history = new History();
 
-  history.add('first');
-  history.add('second');
+  history.add(text('first'));
+  history.add(text('second'));
 
-  expect(history.items()).toEqual(['second', 'first']);
+  expect(history.items()).toEqual([text('second'), text('first')]);
 });
 
 test('moves a repeated copy to the top instead of listing it twice', () => {
   const history = new History();
 
-  history.add('repeated');
-  history.add('other');
-  history.add('repeated');
+  history.add(text('repeated'));
+  history.add(text('other'));
+  history.add(text('repeated'));
 
-  expect(history.items()).toEqual(['repeated', 'other']);
+  expect(history.items()).toEqual([text('repeated'), text('other')]);
 });
 
 test('ignores blank text', () => {
   const history = new History();
 
-  history.add('');
-  history.add('  \n\t');
+  history.add(text(''));
+  history.add(text('  \n\t'));
 
   expect(history.items()).toEqual([]);
 });
@@ -39,158 +40,158 @@ test('ignores blank text', () => {
 test('drops the oldest copy when full', () => {
   const history = new History({ maxItems: 2 });
 
-  history.add('oldest');
-  history.add('middle');
-  history.add('newest');
+  history.add(text('oldest'));
+  history.add(text('middle'));
+  history.add(text('newest'));
 
-  expect(history.items()).toEqual(['newest', 'middle']);
+  expect(history.items()).toEqual([text('newest'), text('middle')]);
 });
 
 test('keeps a pinned item above newer copies', () => {
   const history = new History();
-  history.add('pinned');
+  history.add(text('pinned'));
 
-  history.pin('pinned');
-  history.add('newer');
+  history.pin(text('pinned'));
+  history.add(text('newer'));
 
-  expect(history.items()).toEqual(['pinned', 'newer']);
+  expect(history.items()).toEqual([text('pinned'), text('newer')]);
 });
 
 test('never drops a pinned item, even when full', () => {
   const history = new History({ maxItems: 2 });
-  history.add('pinned');
-  history.pin('pinned');
+  history.add(text('pinned'));
+  history.pin(text('pinned'));
 
-  history.add('oldest');
-  history.add('middle');
-  history.add('newest');
+  history.add(text('oldest'));
+  history.add(text('middle'));
+  history.add(text('newest'));
 
-  expect(history.items()).toEqual(['pinned', 'newest', 'middle']);
+  expect(history.items()).toEqual([text('pinned'), text('newest'), text('middle')]);
 });
 
 test('leaves a pinned item in place when it is copied again', () => {
   const history = new History();
-  history.add('pinned');
-  history.pin('pinned');
+  history.add(text('pinned'));
+  history.pin(text('pinned'));
 
-  history.add('pinned');
+  history.add(text('pinned'));
 
-  expect(history.items()).toEqual(['pinned']);
+  expect(history.items()).toEqual([text('pinned')]);
 });
 
 test('ignores pinning something that is not a recent copy', () => {
   const history = new History();
-  history.add('copied');
+  history.add(text('copied'));
 
-  history.pin('never copied');
-  history.pin('copied');
-  history.pin('copied');
+  history.pin(text('never copied'));
+  history.pin(text('copied'));
+  history.pin(text('copied'));
 
-  expect(history.items()).toEqual(['copied']);
+  expect(history.items()).toEqual([text('copied')]);
 });
 
 test('moves an unpinned item to the top of the recent copies', () => {
   const history = new History();
-  history.add('first');
-  history.add('second');
-  history.pin('first');
+  history.add(text('first'));
+  history.add(text('second'));
+  history.pin(text('first'));
 
-  history.unpin('first');
-  expect(history.items()).toEqual(['first', 'second']);
+  history.unpin(text('first'));
+  expect(history.items()).toEqual([text('first'), text('second')]);
 
-  history.add('third');
-  expect(history.items()).toEqual(['third', 'first', 'second']);
+  history.add(text('third'));
+  expect(history.items()).toEqual([text('third'), text('first'), text('second')]);
 });
 
 test('ignores unpinning something that is not pinned', () => {
   const history = new History();
-  history.add('first');
-  history.add('second');
+  history.add(text('first'));
+  history.add(text('second'));
 
-  history.unpin('first');
+  history.unpin(text('first'));
 
-  expect(history.items()).toEqual(['second', 'first']);
+  expect(history.items()).toEqual([text('second'), text('first')]);
 });
 
 test('says whether an item is pinned', () => {
   const history = new History();
-  history.add('pinned');
-  history.add('recent');
-  history.pin('pinned');
+  history.add(text('pinned'));
+  history.add(text('recent'));
+  history.pin(text('pinned'));
 
-  expect(history.isPinned('pinned')).toBe(true);
-  expect(history.isPinned('recent')).toBe(false);
+  expect(history.isPinned(text('pinned'))).toBe(true);
+  expect(history.isPinned(text('recent'))).toBe(false);
 });
 
 test('removes a recent copy', () => {
   const history = new History();
-  history.add('keep');
-  history.add('remove');
+  history.add(text('keep'));
+  history.add(text('remove'));
 
-  history.remove('remove');
+  history.remove(text('remove'));
 
-  expect(history.items()).toEqual(['keep']);
+  expect(history.items()).toEqual([text('keep')]);
 });
 
 test('removes a pinned item', () => {
   const history = new History();
-  history.add('pinned');
-  history.pin('pinned');
+  history.add(text('pinned'));
+  history.pin(text('pinned'));
 
-  history.remove('pinned');
+  history.remove(text('pinned'));
 
   expect(history.items()).toEqual([]);
 });
 
 test('clears the recent copies but keeps the pinned items', () => {
   const history = new History();
-  history.add('pinned');
-  history.pin('pinned');
-  history.add('first');
-  history.add('second');
+  history.add(text('pinned'));
+  history.pin(text('pinned'));
+  history.add(text('first'));
+  history.add(text('second'));
 
   history.clearRecent();
 
-  expect(history.items()).toEqual(['pinned']);
+  expect(history.items()).toEqual([text('pinned')]);
 });
 
 test('finds items that contain the search text', () => {
   const history = new History();
-  history.add('git pull');
-  history.add('please update');
-  history.add('pull request');
+  history.add(text('git pull'));
+  history.add(text('please update'));
+  history.add(text('pull request'));
 
-  expect(history.search('pull')).toEqual(['pull request', 'git pull']);
+  expect(history.search('pull')).toEqual([text('pull request'), text('git pull')]);
 });
 
 test('ignores capitals when searching', () => {
   const history = new History();
-  history.add('Hello World');
+  history.add(text('Hello World'));
 
-  expect(history.search('hello')).toEqual(['Hello World']);
-  expect(history.search('WORLD')).toEqual(['Hello World']);
+  expect(history.search('hello')).toEqual([text('Hello World')]);
+  expect(history.search('WORLD')).toEqual([text('Hello World')]);
 });
 
 test('ignores spaces around the search text', () => {
   const history = new History();
-  history.add('git');
+  history.add(text('git'));
 
-  expect(history.search(' git ')).toEqual(['git']);
+  expect(history.search(' git ')).toEqual([text('git')]);
 });
 
 test('lists pinned matches first', () => {
   const history = new History();
-  history.add('git pull');
-  history.pin('git pull');
-  history.add('git push');
+  history.add(text('git pull'));
+  history.pin(text('git pull'));
+  history.add(text('git push'));
 
-  expect(history.search('git')).toEqual(['git pull', 'git push']);
+  expect(history.search('git')).toEqual([text('git pull'), text('git push')]);
 });
 
 test('shows everything when the search is empty', () => {
   const history = new History();
-  history.add('first');
-  history.add('second');
+  history.add(text('first'));
+  history.add(text('second'));
 
-  expect(history.search('')).toEqual(['second', 'first']);
+  expect(history.search('')).toEqual([text('second'), text('first')]);
 });

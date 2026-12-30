@@ -1,59 +1,65 @@
+import type { Item } from './item.ts';
+
 const DEFAULT_MAX_ITEMS = 100;
 
-/** Both lists keep the newest first, and a text is never in both. */
+/** Both lists keep the newest first, and an item is never in both. */
 export class History {
   private readonly maxItems: number;
-  private pinned: string[] = [];
-  private recent: string[] = [];
+  private pinned: Item[] = [];
+  private recent: Item[] = [];
 
   constructor({ maxItems = DEFAULT_MAX_ITEMS } = {}) {
     this.maxItems = maxItems;
   }
 
-  add(text: string): void {
-    if (text.trim() === '') return;
-    if (this.isPinned(text)) return;
+  add(item: Item): void {
+    if (item.text.trim() === '') return;
+    if (this.isPinned(item)) return;
 
-    this.recent = [text, ...without(text, this.recent)].slice(0, this.maxItems);
+    this.recent = [item, ...without(item, this.recent)].slice(0, this.maxItems);
   }
 
-  pin(text: string): void {
-    if (!this.recent.includes(text)) return;
+  pin(item: Item): void {
+    if (!includes(item, this.recent)) return;
 
-    this.recent = without(text, this.recent);
-    this.pinned = [text, ...this.pinned];
+    this.recent = without(item, this.recent);
+    this.pinned = [item, ...this.pinned];
   }
 
-  unpin(text: string): void {
-    if (!this.isPinned(text)) return;
+  unpin(item: Item): void {
+    if (!this.isPinned(item)) return;
 
-    this.pinned = without(text, this.pinned);
-    this.add(text);
+    this.pinned = without(item, this.pinned);
+    this.add(item);
   }
 
-  remove(text: string): void {
-    this.pinned = without(text, this.pinned);
-    this.recent = without(text, this.recent);
+  remove(item: Item): void {
+    this.pinned = without(item, this.pinned);
+    this.recent = without(item, this.recent);
   }
 
   clearRecent(): void {
     this.recent = [];
   }
 
-  isPinned(text: string): boolean {
-    return this.pinned.includes(text);
+  isPinned(item: Item): boolean {
+    return includes(item, this.pinned);
   }
 
-  items(): string[] {
+  items(): Item[] {
     return [...this.pinned, ...this.recent];
   }
 
-  search(query: string): string[] {
+  search(query: string): Item[] {
     const wanted = query.trim().toLowerCase();
-    return this.items().filter((item) => item.toLowerCase().includes(wanted));
+    return this.items().filter((item) => item.text.toLowerCase().includes(wanted));
   }
 }
 
-function without(text: string, list: string[]): string[] {
-  return list.filter((item) => item !== text);
+function includes(wanted: Item, list: Item[]): boolean {
+  return list.some((item) => item.id === wanted.id);
+}
+
+function without(unwanted: Item, list: Item[]): Item[] {
+  return list.filter((item) => item.id !== unwanted.id);
 }
