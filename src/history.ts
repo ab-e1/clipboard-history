@@ -47,6 +47,10 @@ export class History {
   items(): string[] {
     return [...this.pinned, ...this.recent];
   }
+
+  search(query: string): string[] {
+    return this.items().filter((item) => item.includes(query));
+  }
 }
 
 function without(text: string, list: string[]): string[] {

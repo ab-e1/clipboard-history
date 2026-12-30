@@ -153,3 +153,12 @@ test('clears the recent copies but keeps the pinned items', () => {
 
   expect(history.items()).toEqual(['pinned']);
 });
+
+test('finds items that contain the search text', () => {
+  const history = new History();
+  history.add('git pull');
+  history.add('please update');
+  history.add('pull request');
+
+  expect(history.search('pull')).toEqual(['pull request', 'git pull']);
+});
