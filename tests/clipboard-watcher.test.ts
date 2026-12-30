@@ -54,10 +54,15 @@ class FakeClipboard implements Clipboard {
   }
 }
 
+function createWatcher(clipboard: Clipboard, history: History) {
+  const fingerprint = (text: string) => String(Bun.hash(text));
+  return new ClipboardWatcher(clipboard, history, fingerprint);
+}
+
 test('adds copied text to the history', async () => {
   const clipboard = new FakeClipboard();
   const history = new History();
-  new ClipboardWatcher(clipboard, history).start();
+  createWatcher(clipboard, history).start();
 
   await clipboard.copy('first');
   await clipboard.copy('second');
@@ -68,7 +73,7 @@ test('adds copied text to the history', async () => {
 test('ignores a copy that has no text', async () => {
   const clipboard = new FakeClipboard();
   const history = new History();
-  new ClipboardWatcher(clipboard, history).start();
+  createWatcher(clipboard, history).start();
 
   await clipboard.copy(null);
 
@@ -78,7 +83,7 @@ test('ignores a copy that has no text', async () => {
 test('stops adding copies once it is stopped', async () => {
   const clipboard = new FakeClipboard();
   const history = new History();
-  const watcher = new ClipboardWatcher(clipboard, history);
+  const watcher = createWatcher(clipboard, history);
   watcher.start();
   await clipboard.copy('before');
 
@@ -91,7 +96,7 @@ test('stops adding copies once it is stopped', async () => {
 test('ignores a late answer about an older copy', async () => {
   const clipboard = new FakeClipboard();
   const history = new History();
-  new ClipboardWatcher(clipboard, history).start();
+  createWatcher(clipboard, history).start();
   const answerNow = clipboard.holdNextAnswer();
 
   await clipboard.copy('older');
@@ -104,7 +109,7 @@ test('ignores a late answer about an older copy', async () => {
 test('ignores a copy that is marked as secret', async () => {
   const clipboard = new FakeClipboard();
   const history = new History();
-  new ClipboardWatcher(clipboard, history).start();
+  createWatcher(clipboard, history).start();
 
   await clipboard.copySecret('password');
 
@@ -114,7 +119,7 @@ test('ignores a copy that is marked as secret', async () => {
 test('ignores a late answer when a secret was copied in the meantime', async () => {
   const clipboard = new FakeClipboard();
   const history = new History();
-  new ClipboardWatcher(clipboard, history).start();
+  createWatcher(clipboard, history).start();
   const answerNow = clipboard.holdNextAnswer();
 
   await clipboard.copy('older');
@@ -127,11 +132,22 @@ test('ignores a late answer when a secret was copied in the meantime', async () 
 test('ignores a secret that comes back without its mark', async () => {
   const clipboard = new FakeClipboard();
   const history = new History();
-  new ClipboardWatcher(clipboard, history).start();
+  createWatcher(clipboard, history).start();
 
   await clipboard.copySecret('password');
   await clipboard.copy('password');
   await clipboard.copy('something else');
 
   expect(history.items()).toEqual([textItem('something else')]);
+});
+
+test('does not keep the text of a secret', async () => {
+  const clipboard = new FakeClipboard();
+  const watcher = createWatcher(clipboard, new History());
+  watcher.start();
+
+  await clipboard.copySecret('password');
+  await clipboard.copy('something else');
+
+  expect(Bun.inspect(watcher)).not.toContain('password');
 });

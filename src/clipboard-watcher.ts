@@ -11,16 +11,21 @@ export interface Clipboard {
   readText(): Promise<string | null>;
 }
 
+/** Turns a text into a short code. The same text always gives the same code. */
+export type Fingerprint = (text: string) => string;
+
 export class ClipboardWatcher {
   private readonly clipboard: Clipboard;
   private readonly history: History;
+  private readonly fingerprint: Fingerprint;
   private stopWatching = () => {};
   private copyCount = 0;
-  private lastSecret: string | null = null;
+  private lastSecret = ''; // Only its fingerprint, never the text.
 
-  constructor(clipboard: Clipboard, history: History) {
+  constructor(clipboard: Clipboard, history: History, fingerprint: Fingerprint) {
     this.clipboard = clipboard;
     this.history = history;
+    this.fingerprint = fingerprint;
   }
 
   start(): void {
@@ -37,16 +42,16 @@ export class ClipboardWatcher {
     const isSecret = this.clipboard.isSecret();
 
     const text = await this.clipboard.readText();
+    if (text === null) return;
     if (isSecret) {
-      this.lastSecret = text;
+      this.lastSecret = this.fingerprint(text);
       return;
     }
 
     // GNOME can answer out of order, so skip this one if something newer was copied.
     if (thisCopy !== this.copyCount) return;
-    if (text === null) return;
     // When a password manager closes, GNOME offers its last copy again, unmarked.
-    if (text === this.lastSecret) return;
+    if (this.fingerprint(text) === this.lastSecret) return;
 
     this.history.add(textItem(text));
   }
