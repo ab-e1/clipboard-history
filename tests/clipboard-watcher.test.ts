@@ -47,3 +47,16 @@ test('ignores a copy that has no text', async () => {
 
   expect(history.items()).toEqual([]);
 });
+
+test('stops adding copies once it is stopped', async () => {
+  const clipboard = new FakeClipboard();
+  const history = new History();
+  const watcher = new ClipboardWatcher(clipboard, history);
+  watcher.start();
+  await clipboard.copy('before');
+
+  watcher.stop();
+  await clipboard.copy('after');
+
+  expect(history.items()).toEqual([textItem('before')]);
+});

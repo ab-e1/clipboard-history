@@ -12,6 +12,7 @@ export interface Clipboard {
 export class ClipboardWatcher {
   private readonly clipboard: Clipboard;
   private readonly history: History;
+  private stopWatching = () => {};
 
   constructor(clipboard: Clipboard, history: History) {
     this.clipboard = clipboard;
@@ -19,7 +20,11 @@ export class ClipboardWatcher {
   }
 
   start(): void {
-    this.clipboard.watch(() => this.record());
+    this.stopWatching = this.clipboard.watch(() => this.record());
+  }
+
+  stop(): void {
+    this.stopWatching();
   }
 
   private async record(): Promise<void> {
