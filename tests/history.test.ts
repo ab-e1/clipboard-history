@@ -8,3 +8,12 @@ test('starts empty', () => {
 
   assert.deepEqual(history.items(), []);
 });
+
+test('puts the newest copy first', () => {
+  const history = new History();
+
+  history.add('first');
+  history.add('second');
+
+  assert.deepEqual(history.items(), ['second', 'first']);
+});
