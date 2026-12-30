@@ -5,8 +5,8 @@ import { textItem } from './item.ts';
 export interface Clipboard {
   /** Calls onCopy after every copy. Returns a function that stops it. */
   watch(onCopy: () => void): () => void;
-  /** Whether a password manager asked for the current copy not to be saved. */
-  isSecret(): boolean;
+  /** Whether the current copy came from a password manager. */
+  isSecret(): Promise<boolean>;
   /** Gives null when the copy has no text, such as an image. */
   readText(): Promise<string | null>;
 }
@@ -39,9 +39,11 @@ export class ClipboardWatcher {
   private async record(): Promise<void> {
     this.copyCount += 1;
     const thisCopy = this.copyCount;
-    const isSecret = this.clipboard.isSecret();
-
-    const text = await this.clipboard.readText();
+    // Ask both at once, so that both answers are about the same copy.
+    const [isSecret, text] = await Promise.all([
+      this.clipboard.isSecret(),
+      this.clipboard.readText(),
+    ]);
     if (text === null) return;
     if (isSecret) {
       this.lastSecret = this.fingerprint(text);

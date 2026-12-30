@@ -10,6 +10,7 @@ class FakeClipboard implements Clipboard {
   private secret = false;
   private onCopy = () => {};
   private nextAnswer = Promise.resolve();
+  private nextSecretCheck = Promise.resolve();
 
   watch(onCopy: () => void) {
     this.onCopy = onCopy;
@@ -18,8 +19,13 @@ class FakeClipboard implements Clipboard {
     };
   }
 
-  isSecret() {
-    return this.secret;
+  async isSecret() {
+    const secret = this.secret;
+    const answer = this.nextSecretCheck;
+    this.nextSecretCheck = Promise.resolve();
+
+    await answer;
+    return secret;
   }
 
   async readText() {
@@ -35,6 +41,17 @@ class FakeClipboard implements Clipboard {
   holdNextAnswer() {
     const { promise, resolve } = Promise.withResolvers<void>();
     this.nextAnswer = promise;
+
+    return async () => {
+      resolve();
+      await Bun.sleep(0);
+    };
+  }
+
+  /** The same, for the next isSecret. */
+  holdNextSecretCheck() {
+    const { promise, resolve } = Promise.withResolvers<void>();
+    this.nextSecretCheck = promise;
 
     return async () => {
       resolve();
@@ -150,4 +167,18 @@ test('does not keep the text of a secret', async () => {
   await clipboard.copy('something else');
 
   expect(Bun.inspect(watcher)).not.toContain('password');
+});
+
+test('keeps a normal copy made while it is still checking for a secret', async () => {
+  const clipboard = new FakeClipboard();
+  const history = new History();
+  createWatcher(clipboard, history).start();
+  const answerNow = clipboard.holdNextSecretCheck();
+
+  await clipboard.copySecret('password');
+  await clipboard.copy('normal');
+  await answerNow();
+  await clipboard.copy('password');
+
+  expect(history.items()).toEqual([textItem('normal')]);
 });
