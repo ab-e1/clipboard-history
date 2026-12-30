@@ -7,6 +7,7 @@ import { textItem } from '../src/item.ts';
 /** Stands in for the real clipboard, so a test can "copy" something itself. */
 class FakeClipboard implements Clipboard {
   private text: string | null = null;
+  private secret = false;
   private onCopy = () => {};
   private nextAnswer = Promise.resolve();
 
@@ -15,6 +16,10 @@ class FakeClipboard implements Clipboard {
     return () => {
       this.onCopy = () => {};
     };
+  }
+
+  isSecret() {
+    return this.secret;
   }
 
   async readText() {
@@ -37,10 +42,15 @@ class FakeClipboard implements Clipboard {
     };
   }
 
-  async copy(text: string | null) {
+  async copy(text: string | null, { secret = false } = {}) {
     this.text = text;
+    this.secret = secret;
     this.onCopy();
     await Bun.sleep(0); // Lets the watcher finish reading.
+  }
+
+  copySecret(text: string) {
+    return this.copy(text, { secret: true });
   }
 }
 
@@ -89,4 +99,27 @@ test('ignores a late answer about an older copy', async () => {
   await answerNow();
 
   expect(history.items()).toEqual([textItem('newer')]);
+});
+
+test('ignores a copy that is marked as secret', async () => {
+  const clipboard = new FakeClipboard();
+  const history = new History();
+  new ClipboardWatcher(clipboard, history).start();
+
+  await clipboard.copySecret('password');
+
+  expect(history.items()).toEqual([]);
+});
+
+test('ignores a late answer when a secret was copied in the meantime', async () => {
+  const clipboard = new FakeClipboard();
+  const history = new History();
+  new ClipboardWatcher(clipboard, history).start();
+  const answerNow = clipboard.holdNextAnswer();
+
+  await clipboard.copy('older');
+  await clipboard.copySecret('password');
+  await answerNow();
+
+  expect(history.items()).toEqual([]);
 });

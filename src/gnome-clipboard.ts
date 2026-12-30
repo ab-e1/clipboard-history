@@ -8,6 +8,9 @@ import type { Clipboard } from './clipboard-watcher.ts';
 const COPY_CLIPBOARD = St.ClipboardType.CLIPBOARD;
 const COPY_SELECTION = Meta.SelectionType.SELECTION_CLIPBOARD;
 
+// Password managers add this type to a copy that should not be saved.
+const SECRET_TYPE = 'x-kde-passwordManagerHint';
+
 /** The real clipboard. It only works inside GNOME, so it is not in the unit tests. */
 export class GnomeClipboard implements Clipboard {
   watch(onCopy: () => void): () => void {
@@ -18,6 +21,10 @@ export class GnomeClipboard implements Clipboard {
     });
 
     return () => selection.disconnect(connection);
+  }
+
+  isSecret(): boolean {
+    return St.Clipboard.get_default().get_mimetypes(COPY_CLIPBOARD).includes(SECRET_TYPE);
   }
 
   readText(): Promise<string | null> {

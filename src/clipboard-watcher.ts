@@ -5,6 +5,8 @@ import { textItem } from './item.ts';
 export interface Clipboard {
   /** Calls onCopy after every copy. Returns a function that stops it. */
   watch(onCopy: () => void): () => void;
+  /** Whether a password manager asked for the current copy not to be saved. */
+  isSecret(): boolean;
   /** Gives null when the copy has no text, such as an image. */
   readText(): Promise<string | null>;
 }
@@ -31,6 +33,7 @@ export class ClipboardWatcher {
   private async record(): Promise<void> {
     this.copyCount += 1;
     const thisCopy = this.copyCount;
+    if (this.clipboard.isSecret()) return;
 
     const text = await this.clipboard.readText();
     // GNOME can answer out of order, so skip this one if something newer was copied.
