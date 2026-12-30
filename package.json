@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "bun build src/extension.ts --outdir dist --external 'gi://*' --external 'resource://*' && cp -r static/. dist/",
+    "deploy": "bun run build && gnome-extensions pack dist --force --out-dir dist && gnome-extensions install --force dist/clipboard-history@ab-e1.shell-extension.zip",
     "check": "bun check",
     "test": "bun test"
   },
