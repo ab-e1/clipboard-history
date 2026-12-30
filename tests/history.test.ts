@@ -141,3 +141,15 @@ test('removes a pinned item', () => {
 
   expect(history.items()).toEqual([]);
 });
+
+test('clears the recent copies but keeps the pinned items', () => {
+  const history = new History();
+  history.add('pinned');
+  history.pin('pinned');
+  history.add('first');
+  history.add('second');
+
+  history.clearRecent();
+
+  expect(history.items()).toEqual(['pinned']);
+});
