@@ -1,5 +1,10 @@
 import type { History } from './history.ts';
-import { textItem } from './item.ts';
+import { imageItem, textItem, type Item } from './item.ts';
+
+export type Image = {
+  mimeType: string;
+  bytes: Uint8Array;
+};
 
 /** The parts of the desktop's clipboard that we use. Tests swap in a fake one. */
 export interface Clipboard {
@@ -9,10 +14,12 @@ export interface Clipboard {
   isSecret(): Promise<boolean>;
   /** Gives null when the copy has no text, such as an image. */
   readText(): Promise<string | null>;
+  /** Gives null when the copy has no image. */
+  readImage(): Promise<Image | null>;
 }
 
-/** Turns a text into a short code. The same text always gives the same code. */
-export type Fingerprint = (text: string) => string;
+/** Turns text or bytes into a short code. The same content always gives the same code. */
+export type Fingerprint = (content: string | Uint8Array) => string;
 
 export class ClipboardWatcher {
   private readonly clipboard: Clipboard;
@@ -44,17 +51,25 @@ export class ClipboardWatcher {
       this.clipboard.isSecret(),
       this.clipboard.readText(),
     ]);
-    if (text === null) return;
     if (isSecret) {
-      this.lastSecret = this.fingerprint(text);
+      if (text !== null) this.lastSecret = this.fingerprint(text);
       return;
     }
 
+    const item = text === null ? await this.readImage() : textItem(text);
     // GNOME can answer out of order, so skip this one if something newer was copied.
     if (thisCopy !== this.copyCount) return;
+    if (item === null) return;
     // When a password manager closes, GNOME offers its last copy again, unmarked.
-    if (this.fingerprint(text) === this.lastSecret) return;
+    if (text !== null && this.fingerprint(text) === this.lastSecret) return;
 
-    this.history.add(textItem(text));
+    this.history.add(item);
+  }
+
+  private async readImage(): Promise<Item | null> {
+    const image = await this.clipboard.readImage();
+    if (image === null || image.bytes.length === 0) return null;
+
+    return imageItem({ ...image, checksum: this.fingerprint(image.bytes) });
   }
 }

@@ -3,7 +3,7 @@ import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 
-import type { Clipboard } from './clipboard-watcher.ts';
+import type { Clipboard, Image } from './clipboard-watcher.ts';
 import { isPasswordExtension } from './password-extensions.ts';
 
 // GNOME has a second clipboard for text you only select. We want the Ctrl+C one.
@@ -41,11 +41,25 @@ export class GnomeClipboard implements Clipboard {
     });
   }
 
-  private readSourcePage(): Promise<string> {
+  async readImage(): Promise<Image | null> {
+    const types = St.Clipboard.get_default().get_mimetypes(COPY_CLIPBOARD);
+    const images = types.filter((type) => type.startsWith('image/'));
+    if (images.length === 0) return null;
+
+    // Apps often offer the same picture in several formats. PNG loses no quality.
+    const mimeType = images.includes('image/png') ? 'image/png' : images[0]!;
+    return { mimeType, bytes: await this.readBytes(mimeType) };
+  }
+
+  private async readSourcePage(): Promise<string> {
+    return new TextDecoder().decode(await this.readBytes(SOURCE_PAGE_TYPE));
+  }
+
+  /** Gives no bytes when the app that made the copy has just closed. */
+  private readBytes(type: string): Promise<Uint8Array> {
     return new Promise((resolve) => {
-      St.Clipboard.get_default().get_content(COPY_CLIPBOARD, SOURCE_PAGE_TYPE, (_clipboard, bytes) => {
-        // There are no bytes if the browser has just closed.
-        resolve(new TextDecoder().decode((bytes as GLib.Bytes | null)?.toArray()));
+      St.Clipboard.get_default().get_content(COPY_CLIPBOARD, type, (_clipboard, bytes) => {
+        resolve((bytes as GLib.Bytes | null)?.toArray() ?? new Uint8Array());
       });
     });
   }

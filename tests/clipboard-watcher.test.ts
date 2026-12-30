@@ -1,12 +1,13 @@
 import { expect, test } from 'bun:test';
 
-import { ClipboardWatcher, type Clipboard } from '../src/clipboard-watcher.ts';
+import { ClipboardWatcher, type Clipboard, type Image } from '../src/clipboard-watcher.ts';
 import { History } from '../src/history.ts';
-import { textItem } from '../src/item.ts';
+import { imageItem, textItem } from '../src/item.ts';
 
 /** Stands in for the real clipboard, so a test can "copy" something itself. */
 class FakeClipboard implements Clipboard {
   private text: string | null = null;
+  private image: Image | null = null;
   private secret = false;
   private onCopy = () => {};
   private nextAnswer = Promise.resolve();
@@ -37,6 +38,10 @@ class FakeClipboard implements Clipboard {
     return text;
   }
 
+  async readImage() {
+    return this.image;
+  }
+
   /** Makes the next readText wait. Returns a function that lets it answer. */
   holdNextAnswer() {
     const { promise, resolve } = Promise.withResolvers<void>();
@@ -59,8 +64,9 @@ class FakeClipboard implements Clipboard {
     };
   }
 
-  async copy(text: string | null, { secret = false } = {}) {
+  async copy(text: string | null, { secret = false, image = null as Image | null } = {}) {
     this.text = text;
+    this.image = image;
     this.secret = secret;
     this.onCopy();
     await Bun.sleep(0); // Lets the watcher finish reading.
@@ -72,8 +78,20 @@ class FakeClipboard implements Clipboard {
 }
 
 function createWatcher(clipboard: Clipboard, history: History) {
-  const fingerprint = (text: string) => String(Bun.hash(text));
   return new ClipboardWatcher(clipboard, history, fingerprint);
+}
+
+function fingerprint(content: string | Uint8Array) {
+  return String(Bun.hash(content));
+}
+
+function screenshot(...bytes: number[]): Image {
+  return { mimeType: 'image/png', bytes: new Uint8Array(bytes) };
+}
+
+function screenshotItem(...bytes: number[]) {
+  const image = screenshot(...bytes);
+  return imageItem({ ...image, checksum: fingerprint(image.bytes) });
 }
 
 test('adds copied text to the history', async () => {
@@ -87,7 +105,7 @@ test('adds copied text to the history', async () => {
   expect(history.items()).toEqual([textItem('second'), textItem('first')]);
 });
 
-test('ignores a copy that has no text', async () => {
+test('ignores a copy that is neither text nor an image', async () => {
   const clipboard = new FakeClipboard();
   const history = new History();
   createWatcher(clipboard, history).start();
@@ -181,4 +199,46 @@ test('keeps a normal copy made while it is still checking for a secret', async (
   await clipboard.copy('password');
 
   expect(history.items()).toEqual([textItem('normal')]);
+});
+
+test('adds every copied image to the history', async () => {
+  const clipboard = new FakeClipboard();
+  const history = new History();
+  createWatcher(clipboard, history).start();
+
+  await clipboard.copy(null, { image: screenshot(1) });
+  await clipboard.copy(null, { image: screenshot(2) });
+  await clipboard.copy('text');
+
+  expect(history.items()).toEqual([textItem('text'), screenshotItem(2), screenshotItem(1)]);
+});
+
+test('ignores an image that arrived empty', async () => {
+  const clipboard = new FakeClipboard();
+  const history = new History();
+  createWatcher(clipboard, history).start();
+
+  await clipboard.copy(null, { image: screenshot() });
+
+  expect(history.items()).toEqual([]);
+});
+
+test('keeps the text when a copy has both text and a picture of it', async () => {
+  const clipboard = new FakeClipboard();
+  const history = new History();
+  createWatcher(clipboard, history).start();
+
+  await clipboard.copy('spreadsheet cell', { image: screenshot(1) });
+
+  expect(history.items()).toEqual([textItem('spreadsheet cell')]);
+});
+
+test('ignores an image that is marked as secret', async () => {
+  const clipboard = new FakeClipboard();
+  const history = new History();
+  createWatcher(clipboard, history).start();
+
+  await clipboard.copy(null, { image: screenshot(1), secret: true });
+
+  expect(history.items()).toEqual([]);
 });
