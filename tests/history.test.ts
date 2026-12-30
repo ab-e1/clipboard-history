@@ -17,3 +17,13 @@ test('puts the newest copy first', () => {
 
   assert.deepEqual(history.items(), ['second', 'first']);
 });
+
+test('moves a repeated copy to the top instead of listing it twice', () => {
+  const history = new History();
+
+  history.add('repeated');
+  history.add('other');
+  history.add('repeated');
+
+  assert.deepEqual(history.items(), ['repeated', 'other']);
+});
