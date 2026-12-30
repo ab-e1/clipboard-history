@@ -12,6 +12,7 @@ export class History {
 
   add(text: string): void {
     if (text.trim() === '') return;
+    if (this.pinned.includes(text)) return;
 
     this.recent = [text, ...without(text, this.recent)].slice(0, this.maxItems);
   }

@@ -67,3 +67,13 @@ test('never drops a pinned item, even when full', () => {
 
   expect(history.items()).toEqual(['pinned', 'newest', 'middle']);
 });
+
+test('leaves a pinned item in place when it is copied again', () => {
+  const history = new History();
+  history.add('pinned');
+  history.pin('pinned');
+
+  history.add('pinned');
+
+  expect(history.items()).toEqual(['pinned']);
+});
