@@ -8,6 +8,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import type { History } from './history.ts';
 import type { Item } from './item.ts';
 import { itemLabel } from './item-label.ts';
+import { createThumbnail } from './thumbnail.ts';
 
 /** The icon in the top bar and the list that opens below it. */
 export class HistoryMenu {
@@ -52,6 +53,7 @@ export class HistoryMenu {
     }
     for (const item of items) {
       const row = new PopupMenu.PopupMenuItem(itemLabel(item));
+      if (item.kind === 'image') row.insert_child_below(createThumbnail(item), row.label);
       row.connect('activate', () => {
         this.menu.close(); // First, so that the app is in front again.
         this.onChoose(item);
