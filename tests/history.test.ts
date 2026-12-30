@@ -1,12 +1,11 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { expect, test } from 'bun:test';
 
 import { History } from '../src/history.ts';
 
 test('starts empty', () => {
   const history = new History();
 
-  assert.deepEqual(history.items(), []);
+  expect(history.items()).toEqual([]);
 });
 
 test('puts the newest copy first', () => {
@@ -15,7 +14,7 @@ test('puts the newest copy first', () => {
   history.add('first');
   history.add('second');
 
-  assert.deepEqual(history.items(), ['second', 'first']);
+  expect(history.items()).toEqual(['second', 'first']);
 });
 
 test('moves a repeated copy to the top instead of listing it twice', () => {
@@ -25,7 +24,7 @@ test('moves a repeated copy to the top instead of listing it twice', () => {
   history.add('other');
   history.add('repeated');
 
-  assert.deepEqual(history.items(), ['repeated', 'other']);
+  expect(history.items()).toEqual(['repeated', 'other']);
 });
 
 test('ignores blank text', () => {
@@ -34,7 +33,7 @@ test('ignores blank text', () => {
   history.add('');
   history.add('  \n\t');
 
-  assert.deepEqual(history.items(), []);
+  expect(history.items()).toEqual([]);
 });
 
 test('drops the oldest copy when full', () => {
@@ -44,5 +43,5 @@ test('drops the oldest copy when full', () => {
   history.add('middle');
   history.add('newest');
 
-  assert.deepEqual(history.items(), ['newest', 'middle']);
+  expect(history.items()).toEqual(['newest', 'middle']);
 });

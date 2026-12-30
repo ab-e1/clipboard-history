@@ -2,14 +2,11 @@
   "name": "clipboard-history",
   "private": true,
   "type": "module",
-  "engines": {
-    "node": ">=22.18"
-  },
   "scripts": {
-    "test": "tsc --noEmit && node --test tests/*.test.ts"
+    "check": "tsc --noEmit && bun test"
   },
   "devDependencies": {
-    "@types/node": "^22.20.8",
-    "typescript": "^5.9.3"
+    "@types/bun": "^1.5.0",
+    "typescript": "5"
   }
 }
