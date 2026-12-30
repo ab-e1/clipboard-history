@@ -121,3 +121,13 @@ test('says whether an item is pinned', () => {
   expect(history.isPinned('pinned')).toBe(true);
   expect(history.isPinned('recent')).toBe(false);
 });
+
+test('removes a recent copy', () => {
+  const history = new History();
+  history.add('keep');
+  history.add('remove');
+
+  history.remove('remove');
+
+  expect(history.items()).toEqual(['keep']);
+});

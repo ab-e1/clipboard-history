@@ -31,6 +31,10 @@ export class History {
     this.add(text);
   }
 
+  remove(text: string): void {
+    this.recent = without(text, this.recent);
+  }
+
   isPinned(text: string): boolean {
     return this.pinned.includes(text);
   }
