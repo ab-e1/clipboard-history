@@ -36,3 +36,13 @@ test('ignores blank text', () => {
 
   assert.deepEqual(history.items(), []);
 });
+
+test('drops the oldest copy when full', () => {
+  const history = new History({ maxItems: 2 });
+
+  history.add('oldest');
+  history.add('middle');
+  history.add('newest');
+
+  assert.deepEqual(history.items(), ['newest', 'middle']);
+});
