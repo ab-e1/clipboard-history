@@ -24,7 +24,6 @@ export function createRow(item: Item, isPinned: boolean, actions: RowActions): P
   row.add_child(createButton('user-trash-symbolic', 'Remove', actions.remove));
 
   row.connect('activate', actions.choose);
-  row.connect('key-press-event', (_row, event) => handleKey(event, actions));
   ignorePointerUntilItMoves(row);
   return row;
 }
@@ -38,21 +37,6 @@ function createButton(iconName: string, name: string, onClick: () => void): St.B
   });
   button.connect('clicked', onClick);
   return button;
-}
-
-function handleKey(event: Clutter.Event, actions: RowActions): boolean {
-  const key = event.get_key_symbol();
-  const isCtrlHeld = (event.get_state() & Clutter.ModifierType.CONTROL_MASK) !== 0;
-
-  if (key === Clutter.KEY_Delete) {
-    actions.remove();
-    return Clutter.EVENT_STOP;
-  }
-  if (key === Clutter.KEY_p && isCtrlHeld) {
-    actions.togglePin();
-    return Clutter.EVENT_STOP;
-  }
-  return Clutter.EVENT_PROPAGATE;
 }
 
 /** Without this, a pointer resting where the list opens would select the row below it. */

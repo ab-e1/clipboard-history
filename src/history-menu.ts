@@ -1,3 +1,4 @@
+import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 import { ensureActorVisibleInScrollView } from 'resource:///org/gnome/shell/misc/animationUtils.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -7,16 +8,27 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import { createRow } from './history-row.ts';
 import type { History } from './history.ts';
 import type { Item } from './item.ts';
+import { SearchBar } from './search-bar.ts';
 
-/** The icon in the top bar and the list that opens below it. */
+/** Makes the first row look selected while the search box has the keyboard. */
+const SELECTED = 'clipboard-history-selected';
+
+/**
+ * The icon in the top bar and the popup that opens below it.
+ *
+ * The search box has the keyboard when the popup opens. While it does, the first
+ * row is the selected one, so Enter pastes it without leaving the search box.
+ */
 export class HistoryMenu {
   private readonly history: History;
   private readonly onChoose: (item: Item) => void;
   private readonly button = new PanelMenu.Button(0.5, 'Clipboard History');
   private readonly menu = this.button.menu as PopupMenu.PopupMenu;
+  private readonly searchBar = new SearchBar(() => this.showFromTop());
   private readonly list = new PopupMenu.PopupMenuSection();
-  private rows: PopupMenu.PopupMenuItem[] = [];
   private readonly scrollView = new St.ScrollView({ style_class: 'clipboard-history-list' });
+  private items: Item[] = [];
+  private rows: PopupMenu.PopupMenuItem[] = [];
 
   /** Calls onChoose once the popup has closed. */
   constructor(history: History, onChoose: (item: Item) => void) {
@@ -25,67 +37,152 @@ export class HistoryMenu {
     this.button.add_child(
       new St.Icon({ icon_name: 'edit-paste-symbolic', style_class: 'system-status-icon' }),
     );
-    this.addScrollableList();
+    this.addContent();
+
+    const { input } = this.searchBar;
+    input.connect('activate', () => this.choose(0));
+    input.connect('key-press-event', (_input, event) => this.handleSearchKey(event));
+    input.connect('key-focus-in', () => this.rows[0]?.add_style_class_name(SELECTED));
+    input.connect('key-focus-out', () => this.rows[0]?.remove_style_class_name(SELECTED));
+
+    Main.panel.addToStatusArea('clipboard-history', this.button);
+    // The top bar moves the keyboard when a popup opens. Connecting after it was
+    // added there makes us run second, so the search box keeps the keyboard.
     this.menu.connect('open-state-changed', (_menu, isOpen) => {
-      if (isOpen) this.showItems();
+      if (isOpen) this.searchBar.reset();
       return undefined;
     });
-    Main.panel.addToStatusArea('clipboard-history', this.button);
   }
 
   toggle(): void {
     this.menu.toggle();
-    // Select the first row, so the arrow keys work straight away.
-    if (this.menu.isOpen) this.menu.actor.navigate_focus(null, St.DirectionType.TAB_FORWARD, false);
   }
 
   destroy(): void {
     this.button.destroy();
   }
 
+  private showFromTop(): void {
+    this.showItems();
+    this.select(0);
+    this.scrollView.vadjustment.set_value(0);
+  }
+
   private showItems(): void {
     this.list.removeAll();
 
-    const items = this.history.items();
-    if (items.length === 0) {
-      this.list.addMenuItem(new PopupMenu.PopupMenuItem('Nothing copied yet', { reactive: false }));
+    this.items = this.history.search(this.searchBar.query, this.searchBar.filter);
+    this.rows = this.items.map((item, index) => this.addRow(item, index));
+    if (this.items.length === 0) {
+      const message = this.history.items().length === 0 ? 'Nothing copied yet' : 'Nothing found';
+      this.list.addMenuItem(new PopupMenu.PopupMenuItem(message, { reactive: false }));
     }
-    this.rows = items.map((item, index) => this.addRow(item, index));
   }
 
   private addRow(item: Item, index: number): PopupMenu.PopupMenuItem {
     const row = createRow(item, this.history.isPinned(item), {
-      choose: () => {
-        this.menu.close(); // First, so that the app is in front again.
-        this.onChoose(item);
-      },
-      togglePin: () => {
-        if (this.history.isPinned(item)) this.history.unpin(item);
-        else this.history.pin(item);
-        this.refresh(index);
-      },
-      remove: () => {
-        this.history.remove(item);
-        this.refresh(index);
-      },
+      choose: () => this.choose(index),
+      togglePin: () => this.togglePin(index),
+      remove: () => this.remove(index),
     });
+    row.connect('key-press-event', (_row, event) => this.handleRowKey(event, index));
     row.connect('key-focus-in', () => ensureActorVisibleInScrollView(this.scrollView, row));
     this.list.addMenuItem(row);
     return row;
   }
 
-  /** Shows the changed list, with the selection still in the same place. */
-  private refresh(selected: number): void {
-    this.showItems();
-    this.rows[Math.min(selected, this.rows.length - 1)]?.grab_key_focus();
+  private select(index: number): void {
+    const row = this.rows[Math.min(index, this.rows.length - 1)];
+    if (row === undefined || row === this.rows[0]) {
+      this.searchBar.focus();
+      row?.add_style_class_name(SELECTED); // It may have had the keyboard already.
+    } else {
+      row.grab_key_focus();
+    }
   }
 
-  private addScrollableList(): void {
+  private choose(index: number): void {
+    const item = this.items[index];
+    if (item === undefined) return;
+
+    this.menu.close(); // First, so that the app is in front again.
+    this.onChoose(item);
+  }
+
+  private togglePin(index: number): void {
+    const item = this.items[index];
+    if (item === undefined) return;
+
+    if (this.history.isPinned(item)) this.history.unpin(item);
+    else this.history.pin(item);
+    this.showItems();
+    this.select(index);
+  }
+
+  private remove(index: number): void {
+    const item = this.items[index];
+    if (item === undefined) return;
+
+    this.history.remove(item);
+    this.showItems();
+    this.select(index);
+  }
+
+  private handleSearchKey(event: Clutter.Event): boolean {
+    const key = event.get_key_symbol();
+    if (key === Clutter.KEY_Down) {
+      this.select(1);
+      return Clutter.EVENT_STOP;
+    }
+    // With something typed, Delete belongs to the search text.
+    if (key === Clutter.KEY_Delete && this.searchBar.query !== '') return Clutter.EVENT_PROPAGATE;
+
+    return this.handleKey(event, 0);
+  }
+
+  private handleRowKey(event: Clutter.Event, index: number): boolean {
+    if (this.handleKey(event, index)) return Clutter.EVENT_STOP;
+
+    const character = event.get_key_unicode();
+    const isPrintable = character > ' ' && character !== '\x7f';
+    if (!isPrintable || isCtrlHeld(event)) return Clutter.EVENT_PROPAGATE;
+
+    this.searchBar.type(character);
+    return Clutter.EVENT_STOP;
+  }
+
+  /** The keys that work both in the search box and on a row. */
+  private handleKey(event: Clutter.Event, index: number): boolean {
+    switch (event.get_key_symbol()) {
+      case Clutter.KEY_Tab:
+        this.searchBar.switchTab(1);
+        return Clutter.EVENT_STOP;
+      case Clutter.KEY_ISO_Left_Tab: // Shift+Tab
+        this.searchBar.switchTab(-1);
+        return Clutter.EVENT_STOP;
+      case Clutter.KEY_Delete:
+        this.remove(index);
+        return Clutter.EVENT_STOP;
+      case Clutter.KEY_p:
+        if (!isCtrlHeld(event)) return Clutter.EVENT_PROPAGATE;
+        this.togglePin(index);
+        return Clutter.EVENT_STOP;
+      default:
+        return Clutter.EVENT_PROPAGATE;
+    }
+  }
+
+  private addContent(): void {
     this.scrollView.set_child(this.list.actor as St.BoxLayout);
 
-    // A menu only accepts menu parts, so the scroll view goes inside one.
+    // A menu only accepts menu parts, so our own parts go inside one.
     const section = new PopupMenu.PopupMenuSection();
+    section.actor.add_child(this.searchBar.actor);
     section.actor.add_child(this.scrollView);
     this.menu.addMenuItem(section);
   }
+}
+
+function isCtrlHeld(event: Clutter.Event): boolean {
+  return (event.get_state() & Clutter.ModifierType.CONTROL_MASK) !== 0;
 }
