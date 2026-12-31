@@ -5,6 +5,8 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
+import type { ClipboardWatcher } from './clipboard-watcher.ts';
+import { Footer } from './footer.ts';
 import { createRow } from './history-row.ts';
 import type { History } from './history.ts';
 import type { Item } from './item.ts';
@@ -21,22 +23,25 @@ const SELECTED = 'clipboard-history-selected';
  */
 export class HistoryMenu {
   private readonly history: History;
+  private readonly watcher: ClipboardWatcher;
   private readonly onChoose: (item: Item) => void;
+  private readonly icon = new St.Icon({ style_class: 'system-status-icon' });
   private readonly button = new PanelMenu.Button(0.5, 'Clipboard History');
   private readonly menu = this.button.menu as PopupMenu.PopupMenu;
   private readonly searchBar = new SearchBar(() => this.showFromTop());
   private readonly list = new PopupMenu.PopupMenuSection();
   private readonly scrollView = new St.ScrollView({ style_class: 'clipboard-history-list' });
+  private readonly footer = new Footer(() => this.togglePause(), () => this.clear());
   private items: Item[] = [];
   private rows: PopupMenu.PopupMenuItem[] = [];
 
   /** Calls onChoose once the popup has closed. */
-  constructor(history: History, onChoose: (item: Item) => void) {
+  constructor(history: History, watcher: ClipboardWatcher, onChoose: (item: Item) => void) {
     this.history = history;
+    this.watcher = watcher;
     this.onChoose = onChoose;
-    this.button.add_child(
-      new St.Icon({ icon_name: 'edit-paste-symbolic', style_class: 'system-status-icon' }),
-    );
+    this.button.add_child(this.icon);
+    this.showPaused();
     this.addContent();
 
     const { input } = this.searchBar;
@@ -128,6 +133,23 @@ export class HistoryMenu {
     this.select(index);
   }
 
+  private togglePause(): void {
+    this.watcher.isPaused = !this.watcher.isPaused;
+    this.showPaused();
+  }
+
+  private showPaused(): void {
+    const { isPaused } = this.watcher;
+    this.icon.icon_name = isPaused ? 'media-playback-pause-symbolic' : 'edit-paste-symbolic';
+    this.footer.showPaused(isPaused);
+  }
+
+  /** Pinned items stay. */
+  private clear(): void {
+    this.history.clearRecent();
+    this.searchBar.reset();
+  }
+
   private handleSearchKey(event: Clutter.Event): boolean {
     const key = event.get_key_symbol();
     if (key === Clutter.KEY_Down) {
@@ -179,6 +201,7 @@ export class HistoryMenu {
     const section = new PopupMenu.PopupMenuSection();
     section.actor.add_child(this.searchBar.actor);
     section.actor.add_child(this.scrollView);
+    section.actor.add_child(this.footer.actor);
     this.menu.addMenuItem(section);
   }
 }

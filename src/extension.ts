@@ -25,7 +25,7 @@ export default class ClipboardHistoryExtension extends Extension {
     watcher.start();
 
     const paster = new Paster();
-    this.menu = new HistoryMenu(history, (item) => {
+    this.menu = new HistoryMenu(history, watcher, (item) => {
       clipboard.write(item);
       paster.paste(item);
     });
