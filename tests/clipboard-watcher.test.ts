@@ -242,3 +242,34 @@ test('ignores an image that is marked as secret', async () => {
 
   expect(history.items()).toEqual([]);
 });
+
+test('ignores copies made while paused', async () => {
+  const clipboard = new FakeClipboard();
+  const history = new History();
+  const watcher = createWatcher(clipboard, history);
+  watcher.start();
+  await clipboard.copy('before');
+
+  watcher.isPaused = true;
+  await clipboard.copy('private');
+  await clipboard.copy(null, { image: screenshot(1) });
+  watcher.isPaused = false;
+  await clipboard.copy('after');
+
+  expect(history.items()).toEqual([textItem('after'), textItem('before')]);
+});
+
+test('ignores a copy made while paused, even if its answer comes later', async () => {
+  const clipboard = new FakeClipboard();
+  const history = new History();
+  const watcher = createWatcher(clipboard, history);
+  watcher.start();
+  const answerNow = clipboard.holdNextAnswer();
+
+  watcher.isPaused = true;
+  await clipboard.copy('private');
+  watcher.isPaused = false;
+  await answerNow();
+
+  expect(history.items()).toEqual([]);
+});

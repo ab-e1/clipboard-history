@@ -22,6 +22,9 @@ export interface Clipboard {
 export type Fingerprint = (content: string | Uint8Array) => string;
 
 export class ClipboardWatcher {
+  /** While paused, copies are not added to the history. */
+  isPaused = false;
+
   private readonly clipboard: Clipboard;
   private readonly history: History;
   private readonly fingerprint: Fingerprint;
@@ -46,6 +49,7 @@ export class ClipboardWatcher {
   private async record(): Promise<void> {
     this.copyCount += 1;
     const thisCopy = this.copyCount;
+    const wasPaused = this.isPaused;
     // Ask both at once, so that both answers are about the same copy.
     const [isSecret, text] = await Promise.all([
       this.clipboard.isSecret(),
@@ -60,6 +64,7 @@ export class ClipboardWatcher {
     // GNOME can answer out of order, so skip this one if something newer was copied.
     if (thisCopy !== this.copyCount) return;
     if (item === null) return;
+    if (wasPaused) return;
     // When a password manager closes, GNOME offers its last copy again, unmarked.
     if (text !== null && this.fingerprint(text) === this.lastSecret) return;
 
