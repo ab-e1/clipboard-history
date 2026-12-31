@@ -3,7 +3,7 @@ import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 
-import type { Clipboard, Image } from './clipboard-watcher.ts';
+import type { Clipboard, Image, OnCopy } from './clipboard-watcher.ts';
 import type { Item } from './item.ts';
 import { isPasswordExtension } from './password-extensions.ts';
 
@@ -18,11 +18,13 @@ const SOURCE_PAGE_TYPE = 'chromium/x-source-url';
 
 /** The real clipboard. It only works inside GNOME, so it is not in the unit tests. */
 export class GnomeClipboard implements Clipboard {
-  watch(onCopy: () => void): () => void {
+  watch(onCopy: OnCopy): () => void {
     const selection = Shell.Global.get().display.get_selection();
 
-    const connection = selection.connect('owner-changed', (_selection, type) => {
-      if (type === COPY_SELECTION) onCopy();
+    const connection = selection.connect('owner-changed', (_selection, type, source) => {
+      if (type !== COPY_SELECTION) return;
+
+      onCopy({ keptByGnome: source instanceof Meta.SelectionSourceMemory });
     });
 
     return () => selection.disconnect(connection);

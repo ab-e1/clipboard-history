@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { ClipboardWatcher, type Clipboard, type Image } from '../src/clipboard-watcher.ts';
+import { ClipboardWatcher, type Clipboard, type Image, type OnCopy } from '../src/clipboard-watcher.ts';
 import { History } from '../src/history.ts';
 import { imageItem, textItem } from '../src/item.ts';
 
@@ -9,11 +9,11 @@ class FakeClipboard implements Clipboard {
   private text: string | null = null;
   private image: Image | null = null;
   private secret = false;
-  private onCopy = () => {};
+  private onCopy: OnCopy = () => {};
   private nextAnswer = Promise.resolve();
   private nextSecretCheck = Promise.resolve();
 
-  watch(onCopy: () => void) {
+  watch(onCopy: OnCopy) {
     this.onCopy = onCopy;
     return () => {
       this.onCopy = () => {};
@@ -68,8 +68,14 @@ class FakeClipboard implements Clipboard {
     this.text = text;
     this.image = image;
     this.secret = secret;
-    this.onCopy();
+    this.onCopy({ keptByGnome: false });
     await Bun.sleep(0); // Lets the watcher finish reading.
+  }
+
+  /** GNOME then keeps the last copy, by copying it once more itself. */
+  async closeApp() {
+    this.onCopy({ keptByGnome: true });
+    await Bun.sleep(0);
   }
 
   copySecret(text: string) {
@@ -272,4 +278,32 @@ test('ignores a copy made while paused, even if its answer comes later', async (
   await answerNow();
 
   expect(history.items()).toEqual([]);
+});
+
+test('ignores a paused copy that GNOME offers again after the pause', async () => {
+  const clipboard = new FakeClipboard();
+  const history = new History();
+  const watcher = createWatcher(clipboard, history);
+  watcher.start();
+
+  watcher.isPaused = true;
+  await clipboard.copy('private');
+  watcher.isPaused = false;
+  await clipboard.closeApp();
+
+  expect(history.items()).toEqual([]);
+});
+
+test('adds a paused copy when it is copied again on purpose', async () => {
+  const clipboard = new FakeClipboard();
+  const history = new History();
+  const watcher = createWatcher(clipboard, history);
+  watcher.start();
+
+  watcher.isPaused = true;
+  await clipboard.copy('same text');
+  watcher.isPaused = false;
+  await clipboard.copy('same text');
+
+  expect(history.items()).toEqual([textItem('same text')]);
 });

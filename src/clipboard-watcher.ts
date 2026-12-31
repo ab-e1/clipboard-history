@@ -6,10 +6,13 @@ export type Image = {
   bytes: Uint8Array;
 };
 
+/** keptByGnome: GNOME holds the copy itself, for example because its app has closed. */
+export type OnCopy = (copy: { keptByGnome: boolean }) => void;
+
 /** The parts of the desktop's clipboard that we use. Tests swap in a fake one. */
 export interface Clipboard {
   /** Calls onCopy after every copy. Returns a function that stops it. */
-  watch(onCopy: () => void): () => void;
+  watch(onCopy: OnCopy): () => void;
   /** Whether the current copy came from a password manager. */
   isSecret(): Promise<boolean>;
   /** Gives null when the copy has no text, such as an image. */
@@ -30,7 +33,9 @@ export class ClipboardWatcher {
   private readonly fingerprint: Fingerprint;
   private stopWatching = () => {};
   private copyCount = 0;
-  private lastSecret = ''; // Only its fingerprint, never the text.
+  // Only fingerprints, never the copies themselves.
+  private lastSecret = '';
+  private lastWhilePaused = '';
 
   constructor(clipboard: Clipboard, history: History, fingerprint: Fingerprint) {
     this.clipboard = clipboard;
@@ -39,14 +44,14 @@ export class ClipboardWatcher {
   }
 
   start(): void {
-    this.stopWatching = this.clipboard.watch(() => this.record());
+    this.stopWatching = this.clipboard.watch(({ keptByGnome }) => this.record(keptByGnome));
   }
 
   stop(): void {
     this.stopWatching();
   }
 
-  private async record(): Promise<void> {
+  private async record(keptByGnome: boolean): Promise<void> {
     this.copyCount += 1;
     const thisCopy = this.copyCount;
     const wasPaused = this.isPaused;
@@ -64,7 +69,11 @@ export class ClipboardWatcher {
     // GNOME can answer out of order, so skip this one if something newer was copied.
     if (thisCopy !== this.copyCount) return;
     if (item === null) return;
-    if (wasPaused) return;
+    if (wasPaused) {
+      this.lastWhilePaused = this.fingerprint(item.id);
+      return;
+    }
+    if (keptByGnome && this.fingerprint(item.id) === this.lastWhilePaused) return;
     // When a password manager closes, GNOME offers its last copy again, unmarked.
     if (text !== null && this.fingerprint(text) === this.lastSecret) return;
 
