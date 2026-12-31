@@ -259,3 +259,23 @@ test('keeps a pinned image when other images use up the memory', () => {
 
   expect(history.items()).toEqual([image('pinned', 5), image('newest', 5)]);
 });
+
+test('can show only text or only images', () => {
+  const history = new History();
+  history.add(text('note'));
+  history.add(image('screenshot'));
+
+  expect(history.search('', 'text')).toEqual([text('note')]);
+  expect(history.search('', 'image')).toEqual([image('screenshot')]);
+  expect(history.search('', 'all')).toEqual([image('screenshot'), text('note')]);
+});
+
+test('searches within the chosen kind', () => {
+  const history = new History();
+  history.add(text('git pull'));
+  history.add(text('note'));
+  history.add(image('screenshot'));
+
+  expect(history.search('git', 'text')).toEqual([text('git pull')]);
+  expect(history.search('git', 'image')).toEqual([]);
+});

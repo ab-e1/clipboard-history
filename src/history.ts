@@ -6,6 +6,9 @@ const DEFAULT_MAX_ITEMS = 100;
 const DEFAULT_MAX_IMAGE_SIZE = 20 * MEGABYTE;
 const DEFAULT_MAX_IMAGE_MEMORY = 100 * MEGABYTE;
 
+/** Which items to show. */
+export type Filter = 'all' | Item['kind'];
+
 /** Both lists keep the newest first, and an item is never in both. */
 export class History {
   private readonly maxItems: number;
@@ -64,11 +67,12 @@ export class History {
     return [...this.pinned, ...this.recent];
   }
 
-  search(query: string): Item[] {
+  search(query: string, filter: Filter = 'all'): Item[] {
     const wanted = query.trim().toLowerCase();
-    if (wanted === '') return this.items();
+    const items = this.items().filter((item) => filter === 'all' || item.kind === filter);
+    if (wanted === '') return items;
 
-    return this.items().filter((item) => matches(item, wanted));
+    return items.filter((item) => matches(item, wanted));
   }
 }
 
